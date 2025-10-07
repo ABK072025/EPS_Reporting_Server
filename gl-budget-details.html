@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GL Budget Details Report</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <i data-lucide="banknote" class="w-6 h-6 text-indigo-600"></i>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">GL Budget Details Report</h1>
+          <p class="text-sm text-gray-500">Budgets by Region • Branch • GL Codes • Utilization</p>
+        </div>
+      </div>
+      <a href="index.html" class="inline-flex items-center text-indigo-600 hover:text-indigo-700 text-sm font-medium">
+        <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i> Back to Dashboard
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Applied Filters (prefilled from localStorage if available) -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-medium text-gray-700">Applied Filters</h2>
+        <button id="exportJson" class="inline-flex items-center px-3 py-1.5 rounded-md text-sm bg-gray-100 hover:bg-gray-200 text-gray-700">
+          <i data-lucide="download" class="w-4 h-4 mr-2"></i> Export Criteria
+        </button>
+      </div>
+      <div id="filtersBar" class="mt-3 flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 text-gray-700">
+            <tr class="divide-x divide-gray-200">
+              <th class="px-3 py-2 text-left font-semibold">From</th>
+              <th class="px-3 py-2 text-left font-semibold">To</th>
+              <th class="px-3 py-2 text-left font-semibold">Region</th>
+              <th class="px-3 py-2 text-left font-semibold">Branch Code</th>
+              <th class="px-3 py-2 text-left font-semibold">Branch Name</th>
+              <th class="px-3 py-2 text-left font-semibold">Main GL Code</th>
+              <th class="px-3 py-2 text-left font-semibold">Main GL Description</th>
+              <th class="px-3 py-2 text-left font-semibold">Sub GL Code</th>
+              <th class="px-3 py-2 text-left font-semibold">Sub GL Description</th>
+              <th class="px-3 py-2 text-left font-semibold">Type (Vendor/Employee)</th>
+              <th class="px-3 py-2 text-right font-semibold">Total Budget in Millions</th>
+              <th class="px-3 py-2 text-right font-semibold">Total Budget</th>
+              <th class="px-3 py-2 text-right font-semibold">Utilized Budget</th>
+              <th class="px-3 py-2 text-right font-semibold">Remaining Budget</th>
+            </tr>
+          </thead>
+          <tbody id="tbody" class="divide-y divide-gray-200">
+            <!-- Sample rows -->
+          </tbody>
+          <tfoot class="bg-gray-50">
+            <tr class="divide-x divide-gray-200 text-gray-800">
+              <td colspan="10" class="px-3 py-2 text-right font-medium">Totals</td>
+              <td id="totMillions" class="px-3 py-2 text-right font-semibold">0.00</td>
+              <td id="totBudget" class="px-3 py-2 text-right font-semibold">0.00</td>
+              <td id="totUtilized" class="px-3 py-2 text-right font-semibold">0.00</td>
+              <td id="totRemaining" class="px-3 py-2 text-right font-semibold">0.00</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const sample = [
+      {
+        from: '2025-01-01', to: '2025-12-31', region: 'North', branchCode: 'BR001', branchName: 'Main',
+        mainCode: 'GL1001', mainDesc: 'Cash', subCode: 'GL1001-01', subDesc: 'Cash - Ops', type: 'Vendor',
+        totalMillions: 2.5, total: 2500000, utilized: 1750000
+      },
+      {
+        from: '2025-01-01', to: '2025-12-31', region: 'South', branchCode: 'BR002', branchName: 'Downtown',
+        mainCode: 'GL3001', mainDesc: 'Accounts Payable', subCode: 'GL3001-07', subDesc: 'Vendors', type: 'Employee',
+        totalMillions: 1.2, total: 1200000, utilized: 540000
+      }
+    ];
+
+    function loadFiltersFromLocalStorage() {
+      const bar = document.getElementById('filtersBar');
+      bar.innerHTML = '';
+      try {
+        const saved = JSON.parse(localStorage.getItem('reportFilters') || '{}');
+        const entries = Object.entries(saved).filter(([_, v]) => v);
+        if (entries.length === 0) {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-gray-600';
+          chip.textContent = 'No filters applied';
+          bar.appendChild(chip);
+          return;
+        }
+        for (const [k, v] of entries) {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700';
+          chip.textContent = `${k}: ${v}`;
+          bar.appendChild(chip);
+        }
+      } catch { /* ignore */ }
+    }
+
+    function format(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function renderRows() {
+      const tb = document.getElementById('tbody');
+      tb.innerHTML = '';
+      let totMil = 0, tot = 0, util = 0, rem = 0;
+      sample.forEach(r => {
+        const remaining = Math.max(0, (r.total || 0) - (r.utilized || 0));
+        totMil += r.totalMillions || 0;
+        tot += r.total || 0;
+        util += r.utilized || 0;
+        rem += remaining;
+        const tr = document.createElement('tr');
+        tr.className = 'divide-x divide-gray-200';
+        tr.innerHTML = `
+          <td class='px-3 py-2'>${r.from}</td>
+          <td class='px-3 py-2'>${r.to}</td>
+          <td class='px-3 py-2'>${r.region}</td>
+          <td class='px-3 py-2'>${r.branchCode}</td>
+          <td class='px-3 py-2'>${r.branchName}</td>
+          <td class='px-3 py-2'>${r.mainCode}</td>
+          <td class='px-3 py-2'>${r.mainDesc}</td>
+          <td class='px-3 py-2'>${r.subCode}</td>
+          <td class='px-3 py-2'>${r.subDesc}</td>
+          <td class='px-3 py-2'>${r.type}</td>
+          <td class='px-3 py-2 text-right'>${format(r.totalMillions)}</td>
+          <td class='px-3 py-2 text-right'>${format(r.total)}</td>
+          <td class='px-3 py-2 text-right'>${format(r.utilized)}</td>
+          <td class='px-3 py-2 text-right'>${format(remaining)}</td>
+        `;
+        tb.appendChild(tr);
+      });
+      document.getElementById('totMillions').textContent = format(totMil);
+      document.getElementById('totBudget').textContent = format(tot);
+      document.getElementById('totUtilized').textContent = format(util);
+      document.getElementById('totRemaining').textContent = format(rem);
+    }
+
+    function exportCriteria() {
+      const saved = localStorage.getItem('reportFilters') || '{}';
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(saved);
+      const a = document.createElement('a');
+      a.href = dataStr;
+      a.download = 'gl_budget_filters.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadFiltersFromLocalStorage();
+      renderRows();
+      document.getElementById('exportJson').addEventListener('click', exportCriteria);
+    });
+  </script>
+</body>
+</html>

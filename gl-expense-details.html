@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GL Expense Details Report</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <i data-lucide="receipt" class="w-6 h-6 text-rose-600"></i>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">GL Expense Details Report</h1>
+          <p class="text-sm text-gray-500">Expense details by Region • Branch • Vendor/Employee with limits</p>
+        </div>
+      </div>
+      <a href="index.html" class="inline-flex items-center text-indigo-600 hover:text-indigo-700 text-sm font-medium">
+        <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i> Back to Dashboard
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Applied Filters (prefilled from localStorage if available) -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-medium text-gray-700">Applied Filters</h2>
+        <button id="exportJson" class="inline-flex items-center px-3 py-1.5 rounded-md text-sm bg-gray-100 hover:bg-gray-200 text-gray-700">
+          <i data-lucide="download" class="w-4 h-4 mr-2"></i> Export Criteria
+        </button>
+      </div>
+      <div id="filtersBar" class="mt-3 flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead class="bg-gray-50 text-gray-700">
+            <tr class="divide-x divide-gray-200">
+              <th class="px-3 py-2 text-left font-semibold">S.No</th>
+              <th class="px-3 py-2 text-left font-semibold">Date</th>
+              <th class="px-3 py-2 text-left font-semibold">Region</th>
+              <th class="px-3 py-2 text-left font-semibold">Branch</th>
+              <th class="px-3 py-2 text-left font-semibold">Vendor / Employee</th>
+              <th class="px-3 py-2 text-left font-semibold">Name of Vendor / Employee</th>
+              <th class="px-3 py-2 text-left font-semibold">Particulars</th>
+              <th class="px-3 py-2 text-left font-semibold">Details</th>
+              <th class="px-3 py-2 text-right font-semibold">Bill Amount</th>
+              <th class="px-3 py-2 text-right font-semibold">Bill Amount %</th>
+              <th class="px-3 py-2 text-right font-semibold">Utilized Limit</th>
+              <th class="px-3 py-2 text-right font-semibold">Utilized Limit %</th>
+              <th class="px-3 py-2 text-right font-semibold">Remaining Limit</th>
+              <th class="px-3 py-2 text-right font-semibold">Remaining Limit %</th>
+            </tr>
+          </thead>
+          <tbody id="tbody" class="divide-y divide-gray-200">
+            <!-- Sample rows injected by JS -->
+          </tbody>
+          <tfoot class="bg-gray-50">
+            <tr class="divide-x divide-gray-200 text-gray-800">
+              <td colspan="8" class="px-3 py-2 text-right font-medium">Totals</td>
+              <td id="totBill" class="px-3 py-2 text-right font-semibold">0.00</td>
+              <td class="px-3 py-2 text-right font-semibold">100.00%</td>
+              <td id="totUtil" class="px-3 py-2 text-right font-semibold">0.00</td>
+              <td id="totUtilPct" class="px-3 py-2 text-right font-semibold">0.00%</td>
+              <td id="totRemain" class="px-3 py-2 text-right font-semibold">0.00</td>
+              <td id="totRemainPct" class="px-3 py-2 text-right font-semibold">0.00%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const rows = [
+      { date: '2025-02-01', region: 'North', branch: 'BR001 - Main', partyType: 'Vendor', partyName: 'Tech Solutions Inc.', particulars: 'Hardware', details: 'Laptops procurement', bill: 35000, utilized: 25000 },
+      { date: '2025-02-04', region: 'South', branch: 'BR002 - Downtown', partyType: 'Employee', partyName: 'Maria Garcia', particulars: 'Travel', details: 'Conference travel', bill: 4200, utilized: 3800 },
+      { date: '2025-02-12', region: 'West', branch: 'BR004 - West End', partyType: 'Vendor', partyName: 'Metro Services', particulars: 'Maintenance', details: 'Quarterly HVAC', bill: 7800, utilized: 5200 }
+    ];
+
+    function loadFiltersFromLocalStorage() {
+      const bar = document.getElementById('filtersBar');
+      bar.innerHTML = '';
+      try {
+        const saved = JSON.parse(localStorage.getItem('reportFilters') || '{}');
+        const entries = Object.entries(saved).filter(([_, v]) => v);
+        if (entries.length === 0) {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-gray-600';
+          chip.textContent = 'No filters applied';
+          bar.appendChild(chip);
+          return;
+        }
+        for (const [k, v] of entries) {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center px-2.5 py-1 rounded-full bg-rose-50 text-rose-700';
+          chip.textContent = `${k}: ${v}`;
+          bar.appendChild(chip);
+        }
+      } catch {}
+    }
+
+    function pct(part, total) { return total > 0 ? (part / total) * 100 : 0; }
+    function fmt(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function render() {
+      const tb = document.getElementById('tbody');
+      tb.innerHTML = '';
+      let totBill = 0, totUtil = 0, totRemain = 0;
+      rows.forEach((r, i) => {
+        const remain = Math.max(0, (r.bill || 0) - (r.utilized || 0));
+        const billPct = 100; // each row is 100% of its own bill for display; overall shown in footer
+        const utilPct = pct(r.utilized, r.bill);
+        const remainPct = pct(remain, r.bill);
+        totBill += r.bill || 0;
+        totUtil += r.utilized || 0;
+        totRemain += remain;
+        const tr = document.createElement('tr');
+        tr.className = 'divide-x divide-gray-200';
+        tr.innerHTML = `
+          <td class='px-3 py-2'>${i + 1}</td>
+          <td class='px-3 py-2'>${r.date}</td>
+          <td class='px-3 py-2'>${r.region}</td>
+          <td class='px-3 py-2'>${r.branch}</td>
+          <td class='px-3 py-2'>${r.partyType}</td>
+          <td class='px-3 py-2'>${r.partyName}</td>
+          <td class='px-3 py-2'>${r.particulars}</td>
+          <td class='px-3 py-2'>${r.details}</td>
+          <td class='px-3 py-2 text-right'>${fmt(r.bill)}</td>
+          <td class='px-3 py-2 text-right'>${fmt(billPct)}%</td>
+          <td class='px-3 py-2 text-right'>${fmt(r.utilized)}</td>
+          <td class='px-3 py-2 text-right'>${fmt(utilPct)}%</td>
+          <td class='px-3 py-2 text-right'>${fmt(remain)}</td>
+          <td class='px-3 py-2 text-right'>${fmt(remainPct)}%</td>
+        `;
+        tb.appendChild(tr);
+      });
+      document.getElementById('totBill').textContent = fmt(totBill);
+      document.getElementById('totUtil').textContent = fmt(totUtil);
+      document.getElementById('totRemain').textContent = fmt(totRemain);
+      const utilPctTotal = pct(totUtil, totBill);
+      const remainPctTotal = pct(totRemain, totBill);
+      document.getElementById('totUtilPct').textContent = fmt(utilPctTotal) + '%';
+      document.getElementById('totRemainPct').textContent = fmt(remainPctTotal) + '%';
+    }
+
+    function exportCriteria() {
+      const saved = localStorage.getItem('reportFilters') || '{}';
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(saved);
+      const a = document.createElement('a');
+      a.href = dataStr;
+      a.download = 'gl_expense_filters.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadFiltersFromLocalStorage();
+      render();
+      document.getElementById('exportJson').addEventListener('click', exportCriteria);
+    });
+  </script>
+</body>
+</html>

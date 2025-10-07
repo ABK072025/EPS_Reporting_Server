@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Reports Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        // Initialize Lucide icons
+        document.addEventListener('DOMContentLoaded', function() {
+            lucide.createIcons();
+            
+            // Load saved filters if any
+            loadFilters();
+            
+            // Set default dates to current month
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            document.getElementById('fromDate').valueAsDate = firstDay;
+            document.getElementById('toDate').valueAsDate = today;
+        });
+        
+        function applyFilters() {
+            const filters = {
+                fromDate: document.getElementById('fromDate').value,
+                toDate: document.getElementById('toDate').value,
+                region: document.getElementById('region').value,
+                branchCode: document.getElementById('branchCode').value,
+                glCode: document.getElementById('glCode').value
+            };
+            
+            // Save filters to localStorage
+            localStorage.setItem('reportFilters', JSON.stringify(filters));
+            alert('Filters applied successfully!');
+        }
+        
+        function loadFilters() {
+            const savedFilters = localStorage.getItem('reportFilters');
+            if (savedFilters) {
+                const filters = JSON.parse(savedFilters);
+                Object.keys(filters).forEach(key => {
+                    const element = document.getElementById(key);
+                    if (element) element.value = filters[key];
+                });
+            }
+        }
+        
+        function exportFilters() {
+            const filters = {
+                fromDate: document.getElementById('fromDate').value,
+                toDate: document.getElementById('toDate').value,
+                region: document.getElementById('region').value,
+                branchCode: document.getElementById('branchCode').value,
+                glCode: document.getElementById('glCode').value
+            };
+            
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(filters, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "report_filters_" + new Date().toISOString().split('T')[0] + ".json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <svg class="h-10 w-10 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <h1 class="text-2xl font-semibold text-gray-900">📊 Reports Dashboard</h1>
+                    <p class="mt-1 text-sm text-gray-500">Select a report type to view or download data.</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        <!-- Breadcrumb -->
+        <nav class="flex mb-6" aria-label="Breadcrumb">
+            <ol class="inline-flex items-center space-x-1 md:space-x-3">
+                <li class="inline-flex items-center">
+                    <a href="#" class="inline-flex items-center text-sm font-medium text-gray-700 hover:text-indigo-600">
+                        <i data-lucide="home" class="mr-2 w-4 h-4"></i>
+                        Home
+                    </a>
+                </li>
+                <li aria-current="page">
+                    <div class="flex items-center">
+                        <i data-lucide="chevron-right" class="text-gray-400 w-4 h-4"></i>
+                        <span class="ml-1 text-sm font-medium text-gray-500 md:ml-2">Reports Dashboard</span>
+                    </div>
+                </li>
+            </ol>
+        </nav>
+
+        <!-- Filter Section -->
+        <div class="bg-white shadow rounded-lg p-6 mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-medium text-gray-900">Report Filters</h2>
+                <div class="flex space-x-2">
+                    <button onclick="exportFilters()" class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        <i data-lucide="download" class="mr-2 w-4 h-4"></i>
+                        Export Filters
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label for="fromDate" class="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+                    <input type="date" id="fromDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="toDate" class="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+                    <input type="date" id="toDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="region" class="block text-sm font-medium text-gray-700 mb-1">Region</label>
+                    <select id="region" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        <option value="">All Regions</option>
+                        <option value="north">North Region</option>
+                        <option value="south">South Region</option>
+                        <option value="east">East Region</option>
+                        <option value="west">West Region</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="branchCode" class="block text-sm font-medium text-gray-700 mb-1">Branch</label>
+                    <select id="branchCode" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        <option value="">All Branches</option>
+                        <option value="br001">Branch 001 - Main</option>
+                        <option value="br002">Branch 002 - Downtown</option>
+                        <option value="br003">Branch 003 - Uptown</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="glCode" class="block text-sm font-medium text-gray-700 mb-1">GL Code</label>
+                    <select id="glCode" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                        <option value="">All GL Codes</option>
+                        <option value="gl1001">GL1001 - Cash</option>
+                        <option value="gl2001">GL2001 - Accounts Receivable</option>
+                        <option value="gl3001">GL3001 - Accounts Payable</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button onclick="applyFilters()" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 w-full justify-center">
+                        <i data-lucide="filter" class="mr-2 w-4 h-4"></i>
+                        Apply Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Date Wise Reports -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-indigo-100 p-3 rounded-lg">
+                            <i data-lucide="calendar-range" class="w-6 h-6 text-indigo-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Date Wise Reports</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Generate reports filtered by specific date ranges for detailed analysis.</p>
+                    <a href="/date-wise-report" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Region Wise Reports -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-green-100 p-3 rounded-lg">
+                            <i data-lucide="map-pin" class="w-6 h-6 text-green-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Region Wise Reports</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">View performance and metrics broken down by different regions.</p>
+                    <a href="/region-wise-report" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Branch Wise Reports -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-blue-100 p-3 rounded-lg">
+                            <i data-lucide="building-2" class="w-6 h-6 text-blue-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Branch Wise Reports</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Analyze performance metrics for individual branches.</p>
+                    <a href="/branch-wise-report" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Payment Summary Report -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-purple-100 p-3 rounded-lg">
+                            <i data-lucide="credit-card" class="w-6 h-6 text-purple-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Payment Summary Report</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Overview of all payments with summarized information.</p>
+                    <a href="/payment-summary" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Payments Detail Report -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-yellow-100 p-3 rounded-lg">
+                            <i data-lucide="file-text" class="w-6 h-6 text-yellow-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Payments Detail Report</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Detailed transaction-level payment information.</p>
+                    <a href="/payments-detail" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Vendor Reports -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-red-100 p-3 rounded-lg">
+                            <i data-lucide="users" class="w-6 h-6 text-red-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Vendor Reports</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Comprehensive reports on vendor activities and transactions.</p>
+                    <a href="vendor-reports.html" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Vendor Payment Summary Report -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200 md:col-span-2">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-pink-100 p-3 rounded-lg">
+                            <i data-lucide="file-bar-chart" class="w-6 h-6 text-pink-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Vendor Payment Summary Report</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Summary of all vendor payments with categorization and totals.</p>
+                    <a href="/vendor-payment-summary" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Vendor Payments Detailed Report -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-teal-100 p-3 rounded-lg">
+                            <i data-lucide="file-search" class="w-6 h-6 text-teal-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">Vendor Payments Detailed Report</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Comprehensive breakdown of all vendor payment transactions.</p>
+                    <a href="/vendor-payments-detailed" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- GL Budget Details Report -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-indigo-100 p-3 rounded-lg">
+                            <i data-lucide="banknote" class="w-6 h-6 text-indigo-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">GL Budget Details Report</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">View GL budgets by region, branch and GL codes with utilization.</p>
+                    <a href="gl-budget-details.html" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- GL Expense Details Report -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex-shrink-0 bg-rose-100 p-3 rounded-lg">
+                            <i data-lucide="receipt" class="w-6 h-6 text-rose-600"></i>
+                        </div>
+                        <h3 class="ml-3 text-lg font-medium text-gray-900">GL Expense Details Report</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Detailed GL expenses with vendor/employee, amounts and limits.</p>
+                    <a href="gl-expense-details.html" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        View Report
+                        <i data-lucide="arrow-right" class="ml-1 w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white mt-12 border-t border-gray-200">
+        <div class="max-w-7xl mx-auto py-6 px-4 overflow-hidden sm:px-6 lg:px-8">
+            <p class="text-center text-sm text-gray-500">
+                &copy; 2025 Reports Dashboard. All rights reserved.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="fixed bottom-6 right-6 bg-indigo-600 text-white p-3 rounded-full shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200" aria-label="Back to top">
+        <i data-lucide="arrow-up" class="w-5 h-5"></i>
+    </button>
+
+    <!-- Dark Mode Toggle -->
+    <button onclick="document.documentElement.classList.toggle('dark'); localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';" class="fixed bottom-6 right-20 bg-gray-800 dark:bg-gray-200 text-white dark:text-gray-800 p-3 rounded-full shadow-lg hover:bg-gray-700 dark:hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-all duration-200" aria-label="Toggle dark mode">
+        <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+        <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+    </button>
+
+    <script>
+        // Initialize dark mode if previously selected
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+</body>
+</html>

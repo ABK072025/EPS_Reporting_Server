@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Reports</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#1e40af',
+                        accent: '#10b981'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .multiselect-dropdown { max-height: 200px; overflow-y: auto; }
+        .report-table { width: 100%; border-collapse: collapse; }
+        .report-table th, .report-table td { border: 1px solid #e5e7eb; padding: 8px 12px; text-align: left; }
+        .report-table th { background-color: #f9fafb; font-weight: 600; }
+        .report-table tr:nth-child(even) { background-color: #f9fafb; }
+        .selected-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .filter-tag { background-color: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 16px; font-size: 0.875rem; display: flex; align-items: center; gap: 4px; }
+        .applied-filter { background-color: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 20px; font-size: 0.875rem; display: flex; align-items: center; gap: 6px; }
+        .tab-active { background-color: #3b82f6; color: white; }
+        .stats-card { transition: all 0.3s ease; }
+        .stats-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-8 flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Vendor Reports</h1>
+                <p class="text-gray-600 mt-2">Vendor & Employee Management with Regional Filtering</p>
+            </div>
+            <a href="index.html" class="inline-flex items-center text-primary hover:text-secondary">
+                <i class="fa-solid fa-arrow-left mr-2"></i> Back to Dashboard
+            </a>
+        </header>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="stats-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Total Vendors</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-1">47</p>
+                    </div>
+                    <div class="p-3 bg-blue-100 rounded-lg">
+                        <i class="fas fa-truck text-blue-500 text-xl"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <span class="text-sm text-green-500 font-medium">
+                        <i class="fas fa-arrow-up mr-1"></i>12.5%
+                    </span>
+                    <span class="text-sm text-gray-500 ml-2">from last month</span>
+                </div>
+            </div>
+            <div class="stats-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Total Employees</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-1">324</p>
+                    </div>
+                    <div class="p-3 bg-green-100 rounded-lg">
+                        <i class="fas fa-users text-green-500 text-xl"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <span class="text-sm text-green-500 font-medium">
+                        <i class="fas fa-arrow-up mr-1"></i>8.2%
+                    </span>
+                    <span class="text-sm text-gray-500 ml-2">from last month</span>
+                </div>
+            </div>
+            <div class="stats-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Active Contracts</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-1">128</p>
+                    </div>
+                    <div class="p-3 bg-purple-100 rounded-lg">
+                        <i class="fas fa-file-contract text-purple-500 text-xl"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <span class="text-sm text-green-500 font-medium">
+                        <i class="fas fa-arrow-up mr-1"></i>5.7%
+                    </span>
+                    <span class="text-sm text-gray-500 ml-2">from last month</span>
+                </div>
+            </div>
+            <div class="stats-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Pending Approvals</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-1">16</p>
+                    </div>
+                    <div class="p-3 bg-yellow-100 rounded-lg">
+                        <i class="fas fa-clock text-yellow-500 text-xl"></i>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <span class="text-sm text-red-500 font-medium">
+                        <i class="fas fa-arrow-down mr-1"></i>3.2%
+                    </span>
+                    <span class="text-sm text-gray-500 ml-2">from last month</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Tabs -->
+        <div class="bg-white rounded-lg shadow-md mb-8">
+            <div class="border-b border-gray-200">
+                <nav class="flex flex-wrap -mb-px">
+                    <button id="vendorReportTab" class="tab-active py-4 px-6 font-medium text-sm border-b-2 border-primary transition-all duration-300">
+                        <i class="fas fa-truck mr-2"></i>Vendor Reports
+                    </button>
+                    <button id="employeeReportTab" class="py-4 px-6 font-medium text-sm text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300 transition-all duration-300">
+                        <i class="fas fa-users mr-2"></i>Employee Reports
+                    </button>
+                    <button id="additionReportTab" class="py-4 px-6 font-medium text-sm text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300 transition-all duration-300">
+                        <i class="fas fa-user-plus mr-2"></i>Addition Reports
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Report Filters</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Region Selection -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Regions</label>
+                    <div class="relative">
+                        <button id="regionToggle" class="w-full p-2 border border-gray-300 rounded-md text-left flex justify-between items-center bg-white">
+                            <span id="regionSelectedText">All Regions</span>
+                            <i class="fas fa-chevron-down text-gray-500"></i>
+                        </button>
+                        <div id="regionDropdown" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg multiselect-dropdown hidden">
+                            <div class="p-2 border-b border-gray-200">
+                                <input type="text" id="regionSearch" placeholder="Search regions..." class="w-full p-1 border border-gray-300 rounded">
+                            </div>
+                            <div class="p-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="selectAllRegions" class="rounded text-primary focus:ring-primary" checked>
+                                    <span class="ml-2">Select All</span>
+                                </label>
+                            </div>
+                            <div id="regionOptions" class="max-h-40 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                    <div id="selectedRegions" class="selected-filters"></div>
+                </div>
+                <!-- Level Selection -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Level</label>
+                    <div class="relative">
+                        <button id="levelToggle" class="w-full p-2 border border-gray-300 rounded-md text-left flex justify-between items-center bg-white">
+                            <span id="levelSelectedText">All Levels</span>
+                            <i class="fas fa-chevron-down text-gray-500"></i>
+                        </button>
+                        <div id="levelDropdown" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg multiselect-dropdown hidden">
+                            <div class="p-2 border-b border-gray-200">
+                                <input type="text" id="levelSearch" placeholder="Search levels..." class="w-full p-1 border border-gray-300 rounded">
+                            </div>
+                            <div class="p-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="selectAllLevels" class="rounded text-primary focus:ring-primary" checked>
+                                    <span class="ml-2">Select All</span>
+                                </label>
+                            </div>
+                            <div id="levelOptions" class="max-h-40 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                    <div id="selectedLevels" class="selected-filters"></div>
+                </div>
+                <!-- Status Selection -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <div class="relative">
+                        <button id="statusToggle" class="w-full p-2 border border-gray-300 rounded-md text-left flex justify-between items-center bg-white">
+                            <span id="statusSelectedText">All Status</span>
+                            <i class="fas fa-chevron-down text-gray-500"></i>
+                        </button>
+                        <div id="statusDropdown" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg multiselect-dropdown hidden">
+                            <div class="p-2 border-b border-gray-200">
+                                <input type="text" id="statusSearch" placeholder="Search status..." class="w-full p-1 border border-gray-300 rounded">
+                            </div>
+                            <div class="p-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="selectAllStatus" class="rounded text-primary focus:ring-primary" checked>
+                                    <span class="ml-2">Select All</span>
+                                </label>
+                            </div>
+                            <div id="statusOptions" class="max-h-40 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                    <div id="selectedStatus" class="selected-filters"></div>
+                </div>
+            </div>
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap gap-3 mt-6">
+                <button id="generateReport" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition flex items-center">
+                    <i class="fas fa-chart-bar mr-2"></i> Generate Report
+                </button>
+                <button id="resetFilters" class="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition flex items-center">
+                    <i class="fas fa-redo mr-2"></i> Reset Filters
+                </button>
+                <button id="exportPDF" class="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition flex items-center">
+                    <i class="fas fa-file-pdf mr-2"></i> Export PDF
+                </button>
+                <button id="exportCSV" class="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600 transition flex items-center">
+                    <i class="fas fa-file-csv mr-2"></i> Export CSV
+                </button>
+            </div>
+        </div>
+
+        <!-- Report Sections -->
+        <!-- Vendor Report -->
+        <div id="vendorReport" class="report-section bg-white rounded-lg shadow-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-700">Vendor Report</h2>
+                <div class="text-sm text-gray-500" id="vendorReportSummary">Showing 0 vendors</div>
+            </div>
+            <!-- Applied Filters Display -->
+            <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+                <h3 class="font-medium text-gray-700 mb-2">Applied Filters:</h3>
+                <div class="flex flex-wrap gap-2" id="vendorAppliedFilters"></div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="report-table w-full">
+                    <thead>
+                        <tr>
+                            <th>Vendor ID</th>
+                            <th>Vendor Name</th>
+                            <th>Region</th>
+                            <th>Level</th>
+                            <th>Status</th>
+                            <th>Contract Value</th>
+                            <th>Contract End Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendorReportData"></tbody>
+                </table>
+            </div>
+            <div class="mt-6 flex justify-between items-center">
+                <div class="text-sm text-gray-500">Generated on: <span id="vendorGeneratedDate">-</span></div>
+                <div class="text-sm text-gray-500">Total Contract Value: <span id="vendorTotalValue" class="font-semibold">$0.00</span></div>
+            </div>
+
+            <!-- Divider -->
+            <div class="my-8 border-t border-gray-200"></div>
+
+            <!-- Attached: Vendor Transactions Table -->
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">Vendor Transactions</h3>
+            <p class="text-sm text-gray-500 mb-4">Columns based on provided template: Date from, Date to, Bcode, Bname, GL Code & Description, Vendor Name, Bank Name, Account Details, Amount, Debit by (HO / Region / Branch).</p>
+            <div class="overflow-x-auto">
+                <table class="report-table w-full">
+                    <thead>
+                        <tr class="bg-green-600 text-white">
+                            <th>Date from</th>
+                            <th>Date to</th>
+                            <th>Bcode</th>
+                            <th>Bname</th>
+                            <th>GLCODE & Description</th>
+                            <th>Vendor Name</th>
+                            <th>Bank Name</th>
+                            <th>Account Details</th>
+                            <th class="text-right">Amount</th>
+                            <th>Debit by (HO/ Region/ Branch)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendorTxnBody"></tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="8" class="text-right font-medium">Total Amount</td>
+                            <td id="vendorTxnTotal" class="text-right font-semibold">0.00</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Employee Report -->
+        <div id="employeeReport" class="report-section bg-white rounded-lg shadow-md p-6 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-700">Employee Report</h2>
+                <div class="text-sm text-gray-500" id="employeeReportSummary">Showing 0 employees</div>
+            </div>
+            <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+                <h3 class="font-medium text-gray-700 mb-2">Applied Filters:</h3>
+                <div class="flex flex-wrap gap-2" id="employeeAppliedFilters"></div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="report-table w-full">
+                    <thead>
+                        <tr>
+                            <th>Employee ID</th>
+                            <th>Employee Name</th>
+                            <th>Region</th>
+                            <th>Level</th>
+                            <th>Department</th>
+                            <th>Position</th>
+                            <th>Status</th>
+                            <th>Hire Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeeReportData"></tbody>
+                </table>
+            </div>
+            <div class="mt-6 flex justify-between items-center">
+                <div class="text-sm text-gray-500">Generated on: <span id="employeeGeneratedDate">-</span></div>
+                <div class="text-sm text-gray-500">Total Employees: <span id="employeeTotalCount" class="font-semibold">0</span></div>
+            </div>
+        </div>
+
+        <!-- Addition Report -->
+        <div id="additionReport" class="report-section bg-white rounded-lg shadow-md p-6 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-700">Addition Report</h2>
+                <div class="text-sm text-gray-500" id="additionReportSummary">Showing 0 additions</div>
+            </div>
+            <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+                <h3 class="font-medium text-gray-700 mb-2">Applied Filters:</h3>
+                <div class="flex flex-wrap gap-2" id="additionAppliedFilters"></div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="report-table w-full">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Type</th>
+                            <th>Name</th>
+                            <th>Region</th>
+                            <th>Level</th>
+                            <th>Status</th>
+                            <th>Request Date</th>
+                            <th>Approval Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="additionReportData"></tbody>
+                </table>
+            </div>
+            <div class="mt-6 flex justify-between items-center">
+                <div class="text-sm text-gray-500">Generated on: <span id="additionGeneratedDate">-</span></div>
+                <div class="text-sm text-gray-500">Total Additions: <span id="additionTotalCount" class="font-semibold">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data
+        const regions = [
+            { id: 1, name: 'Abbottabad' },
+            { id: 2, name: 'Bahawalpur' },
+            { id: 3, name: 'Bannu' },
+            { id: 4, name: 'DG Khan' },
+            { id: 5, name: 'Faisalabad' },
+            { id: 6, name: 'Gilgit' },
+            { id: 7, name: 'Gujranwala' },
+            { id: 8, name: 'Gujrat' },
+            { id: 9, name: 'Gawadar' },
+            { id: 10, name: 'Hyderabad' },
+            { id: 11, name: 'Islamabad' },
+            { id: 12, name: 'Jhang' },
+            { id: 13, name: 'Jhelum' },
+            { id: 14, name: 'Karachi South' },
+            { id: 15, name: 'Karachi West' },
+            { id: 16, name: 'Lahore Central' },
+            { id: 17, name: 'Lahore East' },
+            { id: 18, name: 'Larkana' },
+            { id: 19, name: 'Mansehra' },
+            { id: 20, name: 'Mardan' },
+            { id: 21, name: 'Mianwali' },
+            { id: 22, name: 'Mirpur AK' },
+            { id: 23, name: 'Mirpurkhas' },
+            { id: 24, name: 'Multan' },
+            { id: 25, name: 'Muzaffarabad' },
+            { id: 26, name: 'Peshawar' },
+            { id: 27, name: 'Quetta' },
+            { id: 28, name: 'Rawalakot' },
+            { id: 29, name: 'Rawalpindi' },
+            { id: 30, name: 'Sahiwal' },
+            { id: 31, name: 'Sargodha' },
+            { id: 32, name: 'Sheikhupura' },
+            { id: 33, name: 'Sialkot' },
+            { id: 34, name: 'Sibi' },
+            { id: 35, name: 'Sukkur' },
+            { id: 36, name: 'Swat' },
+            { id: 37, name: 'Vehari' }
+        ];
+
+        const levels = [
+            { id: 1, name: 'National' },
+            { id: 2, name: 'Regional' },
+            { id: 3, name: 'Branch' }
+        ];
+
+        const statuses = [
+            { id: 1, name: 'Active' },
+            { id: 2, name: 'Pending' },
+            { id: 3, name: 'Inactive' },
+            { id: 4, name: 'Suspended' }
+        ];
+
+        // Vendor data
+        const vendorData = [
+            { id: 'V001', name: 'Tech Solutions Inc.', region: 'Lahore Central', level: 'National', status: 'Active', contractValue: 125000, contractEnd: '2024-12-31' },
+            { id: 'V002', name: 'Global Supplies Co.', region: 'Karachi South', level: 'Regional', status: 'Active', contractValue: 85000, contractEnd: '2024-06-30' },
+            { id: 'V003', name: 'Regional Distributors', region: 'Islamabad', level: 'Branch', status: 'Active', contractValue: 45000, contractEnd: '2024-03-31' },
+            { id: 'V004', name: 'Local Partners LLC', region: 'Multan', level: 'Branch', status: 'Pending', contractValue: 32000, contractEnd: '2024-09-30' },
+            { id: 'V005', name: 'Metro Services', region: 'Peshawar', level: 'Regional', status: 'Active', contractValue: 68000, contractEnd: '2024-11-30' },
+            { id: 'V006', name: 'National Logistics', region: 'Quetta', level: 'National', status: 'Active', contractValue: 142000, contractEnd: '2025-01-31' },
+            { id: 'V007', name: 'Area Wholesalers', region: 'Sialkot', level: 'Regional', status: 'Inactive', contractValue: 0, contractEnd: '2023-12-31' },
+            { id: 'V008', name: 'City Suppliers', region: 'Faisalabad', level: 'Branch', status: 'Active', contractValue: 28000, contractEnd: '2024-08-31' }
+        ];
+
+        // Vendor transactions (for the attached Vendor Reports table)
+        const vendorTransactions = [
+            {
+                fromDate: '2025-01-01', toDate: '2025-01-31', bcode: 'BR001', bname: 'Main',
+                glCode: 'GL2001', glDesc: 'Accounts Receivable', vendorName: 'Tech Solutions Inc.',
+                bankName: 'Bank of America', accountDetails: 'XXXX-1234', amount: 15250.75,
+                debitBy: 'HO', region: 'Lahore Central', level: 'National', status: 'Active'
+            },
+            {
+                fromDate: '2025-02-01', toDate: '2025-02-28', bcode: 'BR002', bname: 'Downtown',
+                glCode: 'GL3001', glDesc: 'Accounts Payable', vendorName: 'Global Supplies Co.',
+                bankName: 'HSBC', accountDetails: 'XXXX-5678', amount: 9840.00,
+                debitBy: 'Region', region: 'Karachi South', level: 'Regional', status: 'Active'
+            },
+            {
+                fromDate: '2025-02-01', toDate: '2025-02-28', bcode: 'BR003', bname: 'Uptown',
+                glCode: 'GL1001', glDesc: 'Cash', vendorName: 'City Suppliers',
+                bankName: 'Citi', accountDetails: 'XXXX-2468', amount: 4210.40,
+                debitBy: 'Branch', region: 'Islamabad', level: 'Branch', status: 'Active'
+            }
+        ];
+
+        // Employee data
+        const employeeData = [
+            { id: 'E001', name: 'John Smith', region: 'North America', level: 'National', department: 'Sales', position: 'Manager', status: 'Active', hireDate: '2020-03-15' },
+            { id: 'E002', name: 'Maria Garcia', region: 'Europe', level: 'Regional', department: 'Marketing', position: 'Specialist', status: 'Active', hireDate: '2021-07-22' },
+            { id: 'E003', name: 'David Johnson', region: 'Asia Pacific', level: 'Branch', department: 'Operations', position: 'Coordinator', status: 'Active', hireDate: '2022-01-10' },
+            { id: 'E004', name: 'Sarah Williams', region: 'Latin America', level: 'Branch', department: 'HR', position: 'Assistant', status: 'Pending', hireDate: '2023-05-05' },
+            { id: 'E005', name: 'Robert Brown', region: 'Middle East', level: 'Regional', department: 'Finance', position: 'Analyst', status: 'Active', hireDate: '2019-11-30' },
+            { id: 'E006', name: 'Lisa Davis', region: 'North America', level: 'National', department: 'IT', position: 'Developer', status: 'Active', hireDate: '2020-09-12' },
+            { id: 'E007', name: 'Michael Wilson', region: 'Europe', level: 'Regional', department: 'Sales', position: 'Representative', status: 'Inactive', hireDate: '2021-04-18' },
+            { id: 'E008', name: 'Jennifer Lee', region: 'Asia Pacific', level: 'Branch', department: 'Marketing', position: 'Coordinator', status: 'Active', hireDate: '2022-08-25' }
+        ];
+
+        // Addition data
+        const additionData = [
+            { id: 'A001', type: 'Vendor', name: 'Tech Solutions Inc.', region: 'North America', level: 'National', status: 'Approved', requestDate: '2023-09-01', approvalDate: '2023-09-15' },
+            { id: 'A002', type: 'Employee', name: 'Sarah Williams', region: 'Latin America', level: 'Branch', status: 'Pending', requestDate: '2023-10-05', approvalDate: '' },
+            { id: 'A003', type: 'Vendor', name: 'Local Partners LLC', region: 'Latin America', level: 'Branch', status: 'Pending', requestDate: '2023-10-10', approvalDate: '' },
+            { id: 'A004', type: 'Employee', name: 'David Johnson', region: 'Asia Pacific', level: 'Branch', status: 'Approved', requestDate: '2023-08-15', approvalDate: '2023-08-20' },
+            { id: 'A005', type: 'Vendor', name: 'Metro Services', region: 'Middle East', level: 'Regional', status: 'Approved', requestDate: '2023-07-22', approvalDate: '2023-08-05' },
+            { id: 'A006', type: 'Employee', name: 'Maria Garcia', region: 'Europe', level: 'Regional', status: 'Approved', requestDate: '2023-06-10', approvalDate: '2023-06-25' }
+        ];
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeFilters();
+            setupEventListeners();
+            generateVendorReport(); // Generate initial report
+        });
+
+        function initializeFilters() {
+            // Populate region options
+            const regionOptions = document.getElementById('regionOptions');
+            regions.forEach(region => {
+                const option = document.createElement('label');
+                option.className = 'flex items-center p-1 hover:bg-gray-100';
+                option.innerHTML = `
+                    <input type="checkbox" value="${region.id}" class="region-option rounded text-primary focus:ring-primary" checked>
+                    <span class="ml-2">${region.name}</span>
+                `;
+                regionOptions.appendChild(option);
+            });
+            // Populate level options
+            const levelOptions = document.getElementById('levelOptions');
+            levels.forEach(level => {
+                const option = document.createElement('label');
+                option.className = 'flex items-center p-1 hover:bg-gray-100';
+                option.innerHTML = `
+                    <input type="checkbox" value="${level.id}" class="level-option rounded text-primary focus:ring-primary" checked>
+                    <span class="ml-2">${level.name}</span>
+                `;
+                levelOptions.appendChild(option);
+            });
+            // Populate status options
+            const statusOptions = document.getElementById('statusOptions');
+            statuses.forEach(status => {
+                const option = document.createElement('label');
+                option.className = 'flex items-center p-1 hover:bg-gray-100';
+                option.innerHTML = `
+                    <input type="checkbox" value="${status.id}" class="status-option rounded text-primary focus:ring-primary" checked>
+                    <span class="ml-2">${status.name}</span>
+                `;
+                statusOptions.appendChild(option);
+            });
+            // Update selected tags
+            updateSelectedTags('region');
+            updateSelectedTags('level');
+            updateSelectedTags('status');
+        }
+
+        function setupEventListeners() {
+            // Tab switching
+            document.getElementById('vendorReportTab').addEventListener('click', function() { switchTab('vendor'); });
+            document.getElementById('employeeReportTab').addEventListener('click', function() { switchTab('employee'); });
+            document.getElementById('additionReportTab').addEventListener('click', function() { switchTab('addition'); });
+            // Toggle dropdowns
+            document.getElementById('regionToggle').addEventListener('click', toggleDropdown.bind(null, 'region'));
+            document.getElementById('levelToggle').addEventListener('click', toggleDropdown.bind(null, 'level'));
+            document.getElementById('statusToggle').addEventListener('click', toggleDropdown.bind(null, 'status'));
+            // Select all functionality
+            document.getElementById('selectAllRegions').addEventListener('change', selectAll.bind(null, 'region'));
+            document.getElementById('selectAllLevels').addEventListener('change', selectAll.bind(null, 'level'));
+            document.getElementById('selectAllStatus').addEventListener('change', selectAll.bind(null, 'status'));
+            // Search functionality
+            document.getElementById('regionSearch').addEventListener('input', filterOptions.bind(null, 'region'));
+            document.getElementById('levelSearch').addEventListener('input', filterOptions.bind(null, 'level'));
+            document.getElementById('statusSearch').addEventListener('input', filterOptions.bind(null, 'status'));
+            // Update selected tags when options change
+            document.addEventListener('change', function(e) {
+                if (e.target.classList.contains('region-option')) updateSelectedTags('region');
+                else if (e.target.classList.contains('level-option')) updateSelectedTags('level');
+                else if (e.target.classList.contains('status-option')) updateSelectedTags('status');
+            });
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('#regionDropdown') && !event.target.closest('#regionToggle')) document.getElementById('regionDropdown').classList.add('hidden');
+                if (!event.target.closest('#levelDropdown') && !event.target.closest('#levelToggle')) document.getElementById('levelDropdown').classList.add('hidden');
+                if (!event.target.closest('#statusDropdown') && !event.target.closest('#statusToggle')) document.getElementById('statusDropdown').classList.add('hidden');
+            });
+            // Generate report button
+            document.getElementById('generateReport').addEventListener('click', generateReport);
+            // Reset filters button
+            document.getElementById('resetFilters').addEventListener('click', resetFilters);
+            // Export buttons (simulated)
+            document.getElementById('exportPDF').addEventListener('click', () => alert('PDF export functionality would be implemented here'));
+            document.getElementById('exportCSV').addEventListener('click', () => alert('CSV export functionality would be implemented here'));
+        }
+
+        function switchTab(tab) {
+            // Update tab styles
+            document.getElementById('vendorReportTab').classList.remove('tab-active');
+            document.getElementById('employeeReportTab').classList.remove('tab-active');
+            document.getElementById('additionReportTab').classList.remove('tab-active');
+            document.getElementById('vendorReportTab').classList.add('text-gray-500','border-transparent');
+            document.getElementById('employeeReportTab').classList.add('text-gray-500','border-transparent');
+            document.getElementById('additionReportTab').classList.add('text-gray-500','border-transparent');
+            document.getElementById(`${tab}ReportTab`).classList.add('tab-active');
+            document.getElementById(`${tab}ReportTab`).classList.remove('text-gray-500','border-transparent');
+            // Show/hide report sections
+            document.querySelectorAll('.report-section').forEach(section => section.classList.add('hidden'));
+            document.getElementById(`${tab}Report`).classList.remove('hidden');
+            // Generate the appropriate report
+            if (tab === 'vendor') generateVendorReport();
+            else if (tab === 'employee') generateEmployeeReport();
+            else if (tab === 'addition') generateAdditionReport();
+        }
+
+        function toggleDropdown(type) {
+            const dropdown = document.getElementById(`${type}Dropdown`);
+            const isHidden = dropdown.classList.contains('hidden');
+            // Close all dropdowns first
+            document.getElementById('regionDropdown').classList.add('hidden');
+            document.getElementById('levelDropdown').classList.add('hidden');
+            document.getElementById('statusDropdown').classList.add('hidden');
+            // Toggle the clicked dropdown
+            if (isHidden) dropdown.classList.remove('hidden');
+        }
+
+        function selectAll(type, event) {
+            const checkboxes = document.querySelectorAll(`.${type}-option`);
+            checkboxes.forEach(checkbox => { checkbox.checked = event.target.checked; });
+            updateSelectedTags(type);
+        }
+
+        function filterOptions(type, event) {
+            const searchTerm = event.target.value.toLowerCase();
+            const options = document.querySelectorAll(`.${type}-option`);
+            options.forEach(option => {
+                const text = option.parentElement.textContent.toLowerCase();
+                option.parentElement.style.display = text.includes(searchTerm) ? 'flex' : 'none';
+            });
+        }
+
+        function updateSelectedTags(type) {
+            const container = document.getElementById(`selected${type.charAt(0).toUpperCase() + type.slice(1)}`);
+            const selectedOptions = Array.from(document.querySelectorAll(`.${type}-option:checked`))
+                .map(checkbox => ({ name: checkbox.parentElement.textContent.trim(), value: checkbox.value }));
+            container.innerHTML = '';
+            if (selectedOptions.length === 0) {
+                const tag = document.createElement('div');
+                tag.className = 'filter-tag';
+                tag.textContent = `No ${type} selected`;
+                container.appendChild(tag);
+            } else {
+                selectedOptions.forEach(option => {
+                    const tag = document.createElement('div');
+                    tag.className = 'filter-tag';
+                    tag.setAttribute('data-value', option.value);
+                    tag.innerHTML = `
+                        ${option.name}
+                        <button type="button" class="text-xs ml-1" onclick="removeFilter('${type}', '${option.value}')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    container.appendChild(tag);
+                });
+            }
+            // Update dropdown text
+            const selectedText = selectedOptions.length > 0 ? selectedOptions.map(opt => opt.name).join(', ') : `Select ${type.charAt(0).toUpperCase() + type.slice(1)}s`;
+            document.getElementById(`${type}SelectedText`).textContent = selectedText;
+        }
+
+        function removeFilter(type, value) {
+            const checkbox = document.querySelector(`.${type}-option[value="${value}"]`);
+            if (checkbox) {
+                checkbox.checked = false;
+                updateSelectedTags(type);
+            }
+        }
+
+        function getSelectedValues(type) {
+            return Array.from(document.querySelectorAll(`.${type}-option:checked`)).map(checkbox => checkbox.value);
+        }
+        function getSelectedNames(type) {
+            return Array.from(document.querySelectorAll(`.${type}-option:checked`)).map(checkbox => checkbox.parentElement.textContent.trim());
+        }
+
+        function generateReport() {
+            const activeTab = document.querySelector('.tab-active').id.replace('Tab', '');
+            if (activeTab === 'vendorReport') generateVendorReport();
+            else if (activeTab === 'employeeReport') generateEmployeeReport();
+            else if (activeTab === 'additionReport') generateAdditionReport();
+        }
+
+        function generateVendorReport() {
+            const selectedRegions = getSelectedValues('region');
+            const selectedLevels = getSelectedValues('level');
+            const selectedStatus = getSelectedValues('status');
+            // Update applied filters display
+            updateAppliedFilters('vendor', selectedRegions, selectedLevels, selectedStatus);
+            // Filter vendor data based on selections (uses first selected for demo)
+            let filteredData = vendorData.filter(item => {
+                if (selectedRegions.length > 0) {
+                    const regionName = regions.find(r => r.id.toString() === selectedRegions[0])?.name;
+                    if (item.region !== regionName) return false;
+                }
+                if (selectedLevels.length > 0) {
+                    const levelName = levels.find(l => l.id.toString() === selectedLevels[0])?.name;
+                    if (item.level !== levelName) return false;
+                }
+                if (selectedStatus.length > 0) {
+                    const statusName = statuses.find(s => s.id.toString() === selectedStatus[0])?.name;
+                    if (item.status !== statusName) return false;
+                }
+                return true;
+            });
+            // Update vendor report table
+            const vendorReportData = document.getElementById('vendorReportData');
+            vendorReportData.innerHTML = '';
+            if (filteredData.length === 0) {
+                vendorReportData.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-gray-500">No vendors found for the selected filters. Try different filter combinations.</td>
+                    </tr>
+                `;
+            } else {
+                filteredData.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${item.region}</td>
+                        <td>${item.level}</td>
+                        <td><span class="px-2 py-1 rounded-full text-xs ${getStatusClass(item.status)}">${item.status}</span></td>
+                        <td>$${item.contractValue.toLocaleString('en-US')}</td>
+                        <td>${formatDate(item.contractEnd)}</td>
+                        <td>
+                            <button class="text-primary hover:text-secondary mr-2"><i class="fas fa-edit"></i></button>
+                            <button class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                        </td>
+                    `;
+                    vendorReportData.appendChild(row);
+                });
+            }
+            // Update summary and totals
+            document.getElementById('vendorReportSummary').textContent = `Showing ${filteredData.length} vendors`;
+            const totalValue = filteredData.reduce((sum, item) => sum + item.contractValue, 0);
+            document.getElementById('vendorTotalValue').textContent = `$${totalValue.toLocaleString('en-US')}`;
+            document.getElementById('vendorGeneratedDate').textContent = new Date().toLocaleString();
+
+            // Render Vendor Transactions (attached table)
+            const vendorTxnBody = document.getElementById('vendorTxnBody');
+            if (vendorTxnBody) {
+                // Apply same filters to transactions by mapping to region/level/status
+                let filteredTx = vendorTransactions.filter(tx => {
+                    if (selectedRegions.length > 0) {
+                        const regionName = regions.find(r => r.id.toString() === selectedRegions[0])?.name;
+                        if (tx.region !== regionName) return false;
+                    }
+                    if (selectedLevels.length > 0) {
+                        const levelName = levels.find(l => l.id.toString() === selectedLevels[0])?.name;
+                        if (tx.level !== levelName) return false;
+                    }
+                    if (selectedStatus.length > 0) {
+                        const statusName = statuses.find(s => s.id.toString() === selectedStatus[0])?.name;
+                        if (tx.status !== statusName) return false;
+                    }
+                    return true;
+                });
+
+                vendorTxnBody.innerHTML = '';
+                if (filteredTx.length === 0) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td colspan="10" class="text-center py-4 text-gray-500">No transactions for the selected filters.</td>`;
+                    vendorTxnBody.appendChild(tr);
+                    document.getElementById('vendorTxnTotal').textContent = '0.00';
+                } else {
+                    let totalAmt = 0;
+                    filteredTx.forEach(tx => {
+                        totalAmt += tx.amount || 0;
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${tx.fromDate}</td>
+                            <td>${tx.toDate}</td>
+                            <td>${tx.bcode}</td>
+                            <td>${tx.bname}</td>
+                            <td>${tx.glCode} - ${tx.glDesc}</td>
+                            <td>${tx.vendorName}</td>
+                            <td>${tx.bankName}</td>
+                            <td>${tx.accountDetails}</td>
+                            <td class="text-right">${tx.amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                            <td>${tx.debitBy}</td>
+                        `;
+                        vendorTxnBody.appendChild(tr);
+                    });
+                    document.getElementById('vendorTxnTotal').textContent = totalAmt.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                }
+            }
+        }
+
+        function generateEmployeeReport() {
+            const selectedRegions = getSelectedValues('region');
+            const selectedLevels = getSelectedValues('level');
+            const selectedStatus = getSelectedValues('status');
+            updateAppliedFilters('employee', selectedRegions, selectedLevels, selectedStatus);
+            let filteredData = employeeData.filter(item => {
+                if (selectedRegions.length > 0) {
+                    const regionName = regions.find(r => r.id.toString() === selectedRegions[0])?.name;
+                    if (item.region !== regionName) return false;
+                }
+                if (selectedLevels.length > 0) {
+                    const levelName = levels.find(l => l.id.toString() === selectedLevels[0])?.name;
+                    if (item.level !== levelName) return false;
+                }
+                if (selectedStatus.length > 0) {
+                    const statusName = statuses.find(s => s.id.toString() === selectedStatus[0])?.name;
+                    if (item.status !== statusName) return false;
+                }
+                return true;
+            });
+            const employeeReportData = document.getElementById('employeeReportData');
+            employeeReportData.innerHTML = '';
+            if (filteredData.length === 0) {
+                employeeReportData.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-gray-500">No employees found for the selected filters. Try different filter combinations.</td>
+                    </tr>
+                `;
+            } else {
+                filteredData.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${item.region}</td>
+                        <td>${item.level}</td>
+                        <td>${item.department}</td>
+                        <td>${item.position}</td>
+                        <td><span class="px-2 py-1 rounded-full text-xs ${getStatusClass(item.status)}">${item.status}</span></td>
+                        <td>${formatDate(item.hireDate)}</td>
+                        <td>
+                            <button class="text-primary hover:text-secondary mr-2"><i class="fas fa-edit"></i></button>
+                            <button class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                        </td>
+                    `;
+                    employeeReportData.appendChild(row);
+                });
+            }
+            document.getElementById('employeeReportSummary').textContent = `Showing ${filteredData.length} employees`;
+            document.getElementById('employeeTotalCount').textContent = filteredData.length;
+            document.getElementById('employeeGeneratedDate').textContent = new Date().toLocaleString();
+        }
+
+        function generateAdditionReport() {
+            const selectedRegions = getSelectedValues('region');
+            const selectedLevels = getSelectedValues('level');
+            const selectedStatus = getSelectedValues('status');
+            updateAppliedFilters('addition', selectedRegions, selectedLevels, selectedStatus);
+            let filteredData = additionData.filter(item => {
+                if (selectedRegions.length > 0) {
+                    const regionName = regions.find(r => r.id.toString() === selectedRegions[0])?.name;
+                    if (item.region !== regionName) return false;
+                }
+                if (selectedLevels.length > 0) {
+                    const levelName = levels.find(l => l.id.toString() === selectedLevels[0])?.name;
+                    if (item.level !== levelName) return false;
+                }
+                if (selectedStatus.length > 0) {
+                    const statusName = statuses.find(s => s.id.toString() === selectedStatus[0])?.name;
+                    if (item.status !== statusName) return false;
+                }
+                return true;
+            });
+            const additionReportData = document.getElementById('additionReportData');
+            additionReportData.innerHTML = '';
+            if (filteredData.length === 0) {
+                additionReportData.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-gray-500">No additions found for the selected filters. Try different filter combinations.</td>
+                    </tr>
+                `;
+            } else {
+                filteredData.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.id}</td>
+                        <td><span class="px-2 py-1 rounded-full text-xs ${item.type === 'Vendor' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">${item.type}</span></td>
+                        <td>${item.name}</td>
+                        <td>${item.region}</td>
+                        <td>${item.level}</td>
+                        <td><span class="px-2 py-1 rounded-full text-xs ${getStatusClass(item.status)}">${item.status}</span></td>
+                        <td>${formatDate(item.requestDate)}</td>
+                        <td>${item.approvalDate ? formatDate(item.approvalDate) : 'Pending'}</td>
+                        <td>
+                            <button class="text-primary hover:text-secondary mr-2"><i class="fas fa-eye"></i></button>
+                            <button class="text-green-500 hover:text-green-700"><i class="fas fa-check"></i></button>
+                        </td>
+                    `;
+                    additionReportData.appendChild(row);
+                });
+            }
+            document.getElementById('additionReportSummary').textContent = `Showing ${filteredData.length} additions`;
+            document.getElementById('additionTotalCount').textContent = filteredData.length;
+            document.getElementById('additionGeneratedDate').textContent = new Date().toLocaleString();
+        }
+
+        function updateAppliedFilters(reportType, selectedRegions, selectedLevels, selectedStatus) {
+            const appliedFilters = document.getElementById(`${reportType}AppliedFilters`);
+            appliedFilters.innerHTML = '';
+            if (selectedRegions.length > 0) {
+                const regionNames = getSelectedNames('region');
+                regionNames.forEach(name => {
+                    const regionFilter = document.createElement('div');
+                    regionFilter.className = 'applied-filter';
+                    regionFilter.innerHTML = `<i class="fas fa-globe"></i>Region: ${name}`;
+                    appliedFilters.appendChild(regionFilter);
+                });
+            } else {
+                const regionFilter = document.createElement('div');
+                regionFilter.className = 'applied-filter';
+                regionFilter.innerHTML = `<i class="fas fa-globe"></i>All Regions`;
+                appliedFilters.appendChild(regionFilter);
+            }
+            if (selectedLevels.length > 0) {
+                const levelNames = getSelectedNames('level');
+                levelNames.forEach(name => {
+                    const levelFilter = document.createElement('div');
+                    levelFilter.className = 'applied-filter';
+                    levelFilter.innerHTML = `<i class="fas fa-layer-group"></i>Level: ${name}`;
+                    appliedFilters.appendChild(levelFilter);
+                });
+            } else {
+                const levelFilter = document.createElement('div');
+                levelFilter.className = 'applied-filter';
+                levelFilter.innerHTML = `<i class="fas fa-layer-group"></i>All Levels`;
+                appliedFilters.appendChild(levelFilter);
+            }
+            if (selectedStatus.length > 0) {
+                const statusNames = getSelectedNames('status');
+                statusNames.forEach(name => {
+                    const statusFilter = document.createElement('div');
+                    statusFilter.className = 'applied-filter';
+                    statusFilter.innerHTML = `<i class="fas fa-info-circle"></i>Status: ${name}`;
+                    appliedFilters.appendChild(statusFilter);
+                });
+            } else {
+                const statusFilter = document.createElement('div');
+                statusFilter.className = 'applied-filter';
+                statusFilter.innerHTML = `<i class="fas fa-info-circle"></i>All Status`;
+                appliedFilters.appendChild(statusFilter);
+            }
+        }
+
+        function resetFilters() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => { checkbox.checked = true; });
+            document.getElementById('regionSearch').value = '';
+            document.getElementById('levelSearch').value = '';
+            document.getElementById('statusSearch').value = '';
+            updateSelectedTags('region');
+            updateSelectedTags('level');
+            updateSelectedTags('status');
+            generateReport();
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function getStatusClass(status) {
+            switch(status) {
+                case 'Active': return 'bg-green-100 text-green-800';
+                case 'Pending': return 'bg-yellow-100 text-yellow-800';
+                case 'Inactive': return 'bg-red-100 text-red-800';
+                case 'Suspended': return 'bg-orange-100 text-orange-800';
+                case 'Approved': return 'bg-green-100 text-green-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+    </script>
+</body>
+</html>
